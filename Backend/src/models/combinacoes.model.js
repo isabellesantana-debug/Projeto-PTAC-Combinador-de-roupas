@@ -1,53 +1,28 @@
-import { readData, writeData } from "../db.js";
 
-const ARQUIVO = "combinacoes.json";
+import prisma from "../lib/prisma.js";
 
 export async function findAll() {
-    return readData(ARQUIVO);
+    return prisma.combinacao.findMany();
 }
 
 export async function findById(id) {
-    const combinacoes = await readData(ARQUIVO);
-
-    return combinacoes.find(
-        combinacao => combinacao.id === id
-    ) || null;
+    return prisma.combinacao.findUnique({
+        where: { id }
+    });
 }
 
 export async function create(dados) {
-    const combinacoes = await readData(ARQUIVO);
-
-    const dataAtual = new Date().toISOString();
-
-    const novoId = combinacoes.length
-        ? Math.max(...combinacoes.map(item => item.id)) + 1
-        : 1;
-
-    const novaCombinacao = {
-        ...dados,
-        id: novoId,
-        createdAt: dataAtual
-    };
-
-    combinacoes.push(novaCombinacao);
-
-    await writeData(ARQUIVO, combinacoes);
-
-    return novaCombinacao;
+    return prisma.combinacao.create({
+        data: dados
+    });
 }
 
 export async function remove(id) {
-    const combinacoes = await readData(ARQUIVO);
+    const combinacao = await findById(id);
 
-    const indice = combinacoes.findIndex(
-        combinacao => combinacao.id === id
-    );
+    if (!combinacao) return null;
 
-    if (indice === -1) return null;
-
-    const removida = combinacoes.splice(indice, 1)[0];
-
-    await writeData(ARQUIVO, combinacoes);
-
-    return removida;
+    return prisma.combinacao.delete({
+        where: { id }
+    });
 }
