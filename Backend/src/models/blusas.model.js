@@ -1,3 +1,4 @@
+
 import { readData, writeData } from "../db.js";
 
 const ARQUIVO = "blusas.json";
