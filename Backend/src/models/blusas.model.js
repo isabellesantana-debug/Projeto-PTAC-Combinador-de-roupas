@@ -1,81 +1,49 @@
 
-import { readData, writeData } from "../db.js";
-
-const ARQUIVO = "blusas.json";
+import prisma from "../lib/prisma.js";
 
 export async function findAll() {
-    return (await readData(ARQUIVO)).filter(blusa => !blusa.deletedAt);
-}
-
-function findActiveById(blusas, id) {
-    return blusas.find(
-        blusa => blusa.id === id && !blusa.deletedAt
-    ) || null;
+    return prisma.blusa.findMany({
+        where: { deletedAt: null }
+    });
 }
 
 export async function findById(id) {
-    const blusas = await readData(ARQUIVO);
-    return findActiveById(blusas, id);
+    return prisma.blusa.findFirst({
+        where: {
+            id,
+            deletedAt: null
+        }
+    });
 }
 
 export async function create(dados) {
-    const blusas = await readData(ARQUIVO);
-    const dataAtual = new Date().toISOString();
-    const novoId = blusas.length ? Math.max(...blusas.map(blusa => blusa.id)) + 1 : 1;
-
-    const novaBlusa = {
-        ...dados,
-        id: novoId,
-        createdAt: dataAtual,
-        updatedAt: dataAtual
-    };
-
-    blusas.push(novaBlusa);
-    await writeData(ARQUIVO, blusas);
-    return novaBlusa;
+    return prisma.blusa.create({
+        data: dados
+    });
 }
 
 export async function update(id, dados) {
-    const blusas = await readData(ARQUIVO);
+    const blusa = await findById(id);
 
-    const blusa = findActiveById(blusas, id);
     if (!blusa) return null;
 
-    const indice = blusas.indexOf(blusa);
-    blusas[indice] = {
-        ...dados,
-        id: id,
-        createdAt: blusa.createdAt,
-        updatedAt: new Date().toISOString()
-    };
-
-    await writeData(ARQUIVO, blusas);
-    return blusas[indice];
+    return prisma.blusa.update({
+        where: { id },
+        data: dados
+    });
 }
 
 export async function patch(id, dados) {
-    const blusas = await readData(ARQUIVO);
-
-    const blusa = findActiveById(blusas, id);
-    if (!blusa) return null;
-
-    Object.assign(blusa, dados);
-    blusa.updatedAt = new Date().toISOString();
-    await writeData(ARQUIVO, blusas);
-    return blusa;
+    return update(id, dados);
 }
 
-//soft delete
 export async function remove(id) {
-    const blusas = await readData(ARQUIVO);
+    const blusa = await findById(id);
 
-    const blusa = blusas.find(
-        blusa => blusa.id === id
-    );
     if (!blusa) return null;
-    if (blusa.deletedAt) return "Já removida";
 
-    blusa.deletedAt = new Date().toISOString();
-    await writeData(ARQUIVO, blusas);
-    return blusa;
+    return prisma.blusa.update({
+        where: { id },
+        data: { deletedAt: new Date() }
+    });
 }
