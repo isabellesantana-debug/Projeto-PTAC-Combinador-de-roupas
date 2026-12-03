@@ -1,3 +1,4 @@
+
 import * as combinacoesService from "../services/combinacoes.service.js";
 
 export async function listCombinacoes(req, res, next) {
@@ -11,9 +12,7 @@ export async function listCombinacoes(req, res, next) {
 
 export async function getCombinacao(req, res, next) {
     try {
-        const combinacao = await combinacoesService.findById(
-            Number(req.params.id)
-        );
+        const combinacao = await combinacoesService.findById(req.params.id);
 
         if (!combinacao) {
             return res.status(404).json({
@@ -38,9 +37,7 @@ export async function createCombinacao(req, res, next) {
 
 export async function deleteCombinacao(req, res, next) {
     try {
-        const resultado = await combinacoesService.remove(
-            Number(req.params.id)
-        );
+        const resultado = await combinacoesService.remove(req.params.id);
 
         if (!resultado) {
             return res.status(404).json({

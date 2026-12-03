@@ -1,3 +1,4 @@
+
 import * as calcasService from "../services/calcas.service.js";
 
 export async function listCalcas(req, res, next) {
@@ -11,7 +12,7 @@ export async function listCalcas(req, res, next) {
 
 export async function getCalca(req, res, next) {
     try {
-        const calca = await calcasService.findById(Number(req.params.id));
+        const calca = await calcasService.findById(req.params.id);
 
         if (!calca) {
             return res.status(404).json({ erro: "Calça não encontrada" });
@@ -34,7 +35,7 @@ export async function createCalca(req, res, next) {
 
 export async function updateCalca(req, res, next) {
     try {
-        const id = Number(req.params.id);
+        const id = req.params.id;
         const calca = await calcasService.update(id, req.body);
 
         if (!calca) {
@@ -49,7 +50,7 @@ export async function updateCalca(req, res, next) {
 
 export async function patchCalca(req, res, next) {
     try {
-        const id = Number(req.params.id);
+        const id = req.params.id;
         const calca = await calcasService.patch(id, req.body);
 
         if (!calca) {
@@ -64,7 +65,7 @@ export async function patchCalca(req, res, next) {
 
 export async function deleteCalca(req, res, next) {
     try {
-        const resultado = await calcasService.remove(Number(req.params.id));
+        const resultado = await calcasService.remove(req.params.id);
 
         if (!resultado) {
             return res.status(404).json({ erro: "Calça não encontrada" });
