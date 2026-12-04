@@ -14,7 +14,11 @@ function Sidebar({ secaoAtiva, setSecaoAtiva }) {
     { id: 'inicio', nome: 'Início', icone: '⌂' },
     { id: 'todas', nome: 'Todas as roupas', icone: '♧' },
     { id: 'favoritas', nome: 'Favoritas', icone: '♡' },
-    { id: 'arquivadas', nome: 'Arquivadas', icone: '▤' },
+    {
+      id: 'arquivadas',
+      nome: 'Indisponíveis',
+      icone: '▤',
+    },
     { id: 'combinacoes', nome: 'Combinações', icone: '◇' },
   ]
 

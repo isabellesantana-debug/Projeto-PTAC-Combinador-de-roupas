@@ -768,3 +768,28 @@ textarea {
   font-weight: 700;
   letter-spacing: 1px;
 }
+
+.motivo-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 16px;
+  padding: 14px;
+  background: var(--accent-bg);
+  border-radius: 10px;
+}
+
+.motivo-form select,
+.motivo-form input {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.motivo-form button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
