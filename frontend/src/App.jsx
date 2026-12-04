@@ -1,173 +1,276 @@
+
+import { useState } from 'react'
 import './App.css'
 
+import Sidebar from './components/Sidebar'
+import Header from './components/Header'
+import RoupaForm from './components/RoupaForm'
+
 function App() {
+  const [secaoAtiva, setSecaoAtiva] = useState('inicio')
+  const [roupas, setRoupas] = useState([])
+  const [mostrarFormulario, setMostrarFormulario] = useState(false)
+  const [roupaEmEdicao, setRoupaEmEdicao] = useState(null)
+
+  function adicionarRoupa() {
+    setRoupaEmEdicao(null)
+    setMostrarFormulario(true)
+  }
+
+  function salvarRoupa(roupa) {
+    if (roupaEmEdicao) {
+      setRoupas((atuais) =>
+        atuais.map((item) =>
+          item.id === roupaEmEdicao.id
+            ? { ...roupa, id: item.id }
+            : item
+        )
+      )
+    } else {
+      setRoupas((atuais) => [
+        ...atuais,
+        { ...roupa, id: crypto.randomUUID() },
+      ])
+    }
+
+    setMostrarFormulario(false)
+    setRoupaEmEdicao(null)
+  }
+
+  function editarRoupa(roupa) {
+    setRoupaEmEdicao(roupa)
+    setMostrarFormulario(true)
+  }
+
+  function cancelarFormulario() {
+    setMostrarFormulario(false)
+    setRoupaEmEdicao(null)
+  }
+
+  function excluirRoupa(id) {
+    setRoupas((atuais) => atuais.filter((roupa) => roupa.id !== id))
+  }
+
+  function renderizarCard(roupa) {
+    return (
+      <article className="roupa-card" key={roupa.id}>
+        <div className="roupa-imagem">
+          {roupa.imagemUrl ? (
+            <img
+              src={roupa.imagemUrl}
+              alt={roupa.nome}
+              onError={(event) => {
+                event.currentTarget.style.display = 'none'
+                event.currentTarget.nextElementSibling.style.display = 'flex'
+              }}
+            />
+          ) : null}
+
+          <div
+            className="imagem-placeholder"
+            style={{ display: roupa.imagemUrl ? 'none' : 'flex' }}
+          >
+            <span>Imagem não disponível</span>
+          </div>
+        </div>
+
+        <div className="roupa-info">
+          <span className="roupa-categoria">{roupa.categoria}</span>
+          <h3>{roupa.nome}</h3>
+
+          <div className="roupa-detalhes">
+            <p><strong>Tipo:</strong> {roupa.tipo}</p>
+            <p><strong>Cor:</strong> {roupa.cor}</p>
+            <p><strong>Estampa:</strong> {roupa.estampa || 'Lisa'}</p>
+          </div>
+
+          {roupa.descricao && (
+            <p className="roupa-descricao">{roupa.descricao}</p>
+          )}
+
+          <div className="roupa-acoes">
+            <button
+              className="btn-edit"
+              onClick={() => editarRoupa(roupa)}
+            >
+              Editar
+            </button>
+
+            <button
+              className="btn-danger"
+              onClick={() => excluirRoupa(roupa.id)}
+            >
+              Excluir
+            </button>
+          </div>
+        </div>
+      </article>
+    )
+  }
+
+  const ultimasRoupas = [...roupas].slice(-4).reverse()
+
   return (
-    <>
-      <header>
-        <h1>Combinador de Roupas</h1>
-        <p>Monte combinações com suas peças favoritas!</p>
-      </header>
+    <div className="app-layout">
+      <Sidebar
+        secaoAtiva={secaoAtiva}
+        setSecaoAtiva={setSecaoAtiva}
+      />
 
-      <nav>
-        <a href="#inicio">Início</a>
-        <a href="#blusas">Blusas</a>
-        <a href="#calcas">Calças</a>
-        <a href="#combinacoes">Combinações</a>
-      </nav>
+      <div className="main-container">
+        <Header
+          secaoAtiva={secaoAtiva}
+          onAdicionar={adicionarRoupa}
+        />
 
-      <main>
-        <section id="inicio">
-          <h2>Bem-vindo!</h2>
-          <p>Organize suas roupas e descubra novas combinações.</p>
-        </section>
+        <main className="main-content">
+          {mostrarFormulario ? (
+            <RoupaForm
+              key={roupaEmEdicao?.id || 'nova-roupa'}
+              roupaInicial={roupaEmEdicao}
+              onSubmit={salvarRoupa}
+              onCancelar={cancelarFormulario}
+            />
+          ) : (
+            <>
+              {secaoAtiva === 'inicio' && (
+                <section className="dashboard">
+                  <div className="dashboard-intro">
+                    <div>
+                      <span className="dashboard-subtitle">SEU ESPAÇO PESSOAL</span>
+                      <h2>Bem-vinda ao seu guarda-roupa!</h2>
+                      <p>
+                        Organize suas peças e acompanhe tudo o que você tem.
+                      </p>
+                    </div>
 
-        <section id="blusas">
-          <h2>Minhas Blusas</h2>
-          <div id="lista-blusas">
-          </div>
-        </section>
+                    <button className="btn-primary" onClick={adicionarRoupa}>
+                      + Nova peça
+                    </button>
+                  </div>
 
-        <section id="calcas">
-          <h2>Minhas Calças</h2>
-          <div id="lista-calcas">
-          </div>
-        </section>
+                  <div className="dashboard-stats">
+                    <div className="stat-card">
+                      <span className="stat-icon">♧</span>
+                      <div>
+                        <p>Total de roupas</p>
+                        <strong>{roupas.length}</strong>
+                      </div>
+                    </div>
 
-        <section id="combinacoes">
-          <h2>Minhas Combinações</h2>
-          <div id="lista-combinacoes">
-          </div>
-        </section>
-      </main>
+                    <div className="stat-card">
+                      <span className="stat-icon">♡</span>
+                      <div>
+                        <p>Favoritas</p>
+                        <strong>0</strong>
+                      </div>
+                    </div>
 
-      <footer>
-        <p>Combinador de Roupas - Projeto PTAC</p>
-      </footer>
-    </>
+                    <div className="stat-card">
+                      <span className="stat-icon">▤</span>
+                      <div>
+                        <p>Arquivadas</p>
+                        <strong>0</strong>
+                      </div>
+                    </div>
+
+                    <div className="stat-card">
+                      <span className="stat-icon">◇</span>
+                      <div>
+                        <p>Combinações</p>
+                        <strong>0</strong>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="dashboard-recent">
+                    <div className="section-heading">
+                      <div>
+                        <span className="dashboard-subtitle">SEU ACERVO</span>
+                        <h2>Adicionadas recentemente</h2>
+                      </div>
+
+                      <button
+                        className="btn-text"
+                        onClick={() => setSecaoAtiva('todas')}
+                      >
+                        Ver todas
+                      </button>
+                    </div>
+
+                    {ultimasRoupas.length > 0 ? (
+                      <div className="roupas-grid">
+                        {ultimasRoupas.map(renderizarCard)}
+                      </div>
+                    ) : (
+                      <div className="lista-vazia">
+                        <span className="empty-icon">♧</span>
+                        <h3>Seu guarda-roupa está esperando por você</h3>
+                        <p>
+                          Adicione sua primeira peça para começar a organizar
+                          suas roupas.
+                        </p>
+                        <button className="btn-primary" onClick={adicionarRoupa}>
+                          Adicionar primeira roupa
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </section>
+              )}
+
+              {secaoAtiva === 'todas' && (
+                <section>
+                  <div className="section-heading">
+                    <div>
+                      <span className="dashboard-subtitle">SEU ACERVO</span>
+                      <h2>Todas as minhas roupas</h2>
+                      <p>{roupas.length} peça(s) cadastrada(s)</p>
+                    </div>
+                  </div>
+
+                  {roupas.length > 0 ? (
+                    <div className="roupas-grid">
+                      {roupas.map(renderizarCard)}
+                    </div>
+                  ) : (
+                    <div className="lista-vazia">
+                      <h3>Nenhuma roupa cadastrada ainda</h3>
+                      <p>Adicione uma peça para começar.</p>
+                      <button className="btn-primary" onClick={adicionarRoupa}>
+                        Adicionar roupa
+                      </button>
+                    </div>
+                  )}
+                </section>
+              )}
+
+              {secaoAtiva === 'favoritas' && (
+                <section className="lista-vazia">
+                  <h2>Peças favoritas</h2>
+                  <p>A funcionalidade de favoritas será implementada depois.</p>
+                </section>
+              )}
+
+              {secaoAtiva === 'arquivadas' && (
+                <section className="lista-vazia">
+                  <h2>Roupas arquivadas</h2>
+                  <p>A funcionalidade de arquivamento será implementada depois.</p>
+                </section>
+              )}
+
+              {secaoAtiva === 'combinacoes' && (
+                <section className="lista-vazia">
+                  <h2>Minhas combinações</h2>
+                  <p>A funcionalidade de combinações será implementada depois.</p>
+                </section>
+              )}
+            </>
+          )}
+        </main>
+      </div>
+    </div>
   )
 }
 
 export default App
-
-
-/* import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-
-function App() {
-  const [count, setCount] = useState(0)
-
-  return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
-}
-
-*/
