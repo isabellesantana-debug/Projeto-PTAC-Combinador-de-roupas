@@ -75,7 +75,9 @@ function RoupaForm({ roupaInicial, onSubmit, onCancelar }) {
     <form className="roupa-form" onSubmit={enviarFormulario} noValidate>
       <div className="form-heading">
         <div>
-          <span className="form-subtitle">SEU GUARDA-ROUPA</span>
+          <span className="form-subtitle">
+            {roupaInicial ? 'EDIÇÃO DE PEÇA' : 'CADASTRO DE PEÇA'}
+          </span>
           <h2>{roupaInicial ? 'Editar roupa' : 'Adicionar nova roupa'}</h2>
           <p>Preencha as informações da peça abaixo.</p>
         </div>

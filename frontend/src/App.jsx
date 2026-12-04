@@ -6,25 +6,44 @@ import Sidebar from './components/Sidebar'
 import Header from './components/Header'
 import RoupaForm from './components/RoupaForm'
 
+const motivosIndisponibilidade = [
+  'Para lavar',
+  'No conserto',
+  'Emprestada',
+  'Outro',
+]
+
 function App() {
   const [secaoAtiva, setSecaoAtiva] = useState('inicio')
   const [roupas, setRoupas] = useState([])
   const [mostrarFormulario, setMostrarFormulario] = useState(false)
   const [roupaEmEdicao, setRoupaEmEdicao] = useState(null)
-  const [roupaParaArquivar, setRoupaParaArquivar] = useState(null)
-  const [motivoSelecionado, setMotivoSelecionado] = useState('Para lavar')
 
+  const [roupaParaIndisponibilizar, setRoupaParaIndisponibilizar] =
+    useState(null)
+  const [motivoSelecionado, setMotivoSelecionado] = useState('Para lavar')
+  const [outroMotivo, setOutroMotivo] = useState('')
+
+  // Peças disponíveis e indisponíveis
+  const roupasDisponiveis = roupas.filter((roupa) => !roupa.indisponivel)
+  const roupasIndisponiveis = roupas.filter((roupa) => roupa.indisponivel)
+
+  // Abre o formulário para cadastrar uma peça
   function adicionarRoupa() {
     setRoupaEmEdicao(null)
     setMostrarFormulario(true)
   }
 
+  // Salva uma peça nova ou as alterações de uma peça existente
   function salvarRoupa(roupa) {
     if (roupaEmEdicao) {
       setRoupas((atuais) =>
         atuais.map((item) =>
           item.id === roupaEmEdicao.id
-            ? { ...roupa, id: item.id, indisponivel: item.indisponivel, motivoIndisponibilidade: item.motivoIndisponibilidade }
+            ? {
+                ...item,
+                ...roupa,
+              }
             : item
         )
       )
@@ -54,28 +73,43 @@ function App() {
     setRoupaEmEdicao(null)
   }
 
-  function excluirRoupa(id) {
-    setRoupas((atuais) => atuais.filter((roupa) => roupa.id !== id))
+  // Abre a escolha do motivo da indisponibilidade
+  function iniciarIndisponibilidade(roupa) {
+    setRoupaParaIndisponibilizar(roupa.id)
+    setMotivoSelecionado('Para lavar')
+    setOutroMotivo('')
   }
 
-  function arquivarRoupa(id) {
+  // Confirma a indisponibilidade e salva o motivo
+  function confirmarIndisponibilidade(id) {
+    const motivo =
+      motivoSelecionado === 'Outro'
+        ? outroMotivo.trim()
+        : motivoSelecionado
+
+    if (!motivo) {
+      return
+    }
+
     setRoupas((atuais) =>
       atuais.map((roupa) =>
         roupa.id === id
           ? {
               ...roupa,
               indisponivel: true,
-              motivoIndisponibilidade: motivoSelecionado,
+              motivoIndisponibilidade: motivo,
             }
           : roupa
       )
     )
 
-    setRoupaParaArquivar(null)
+    setRoupaParaIndisponibilizar(null)
     setMotivoSelecionado('Para lavar')
+    setOutroMotivo('')
   }
 
-  function disponibilizarRoupa(id) {
+  // Restaura a peça para Todas as roupas
+  function restaurarRoupa(id) {
     setRoupas((atuais) =>
       atuais.map((roupa) =>
         roupa.id === id
@@ -87,6 +121,17 @@ function App() {
           : roupa
       )
     )
+  }
+
+  // Exclui a peça definitivamente
+  function excluirRoupa(id) {
+    const confirmar = window.confirm(
+      'Deseja excluir esta roupa definitivamente? Essa ação não poderá ser desfeita.'
+    )
+
+    if (!confirmar) return
+
+    setRoupas((atuais) => atuais.filter((roupa) => roupa.id !== id))
   }
 
   function renderizarCard(roupa) {
@@ -128,18 +173,28 @@ function App() {
 
           {roupa.indisponivel && (
             <p className="roupa-descricao">
-              <strong>Indisponível:</strong> {roupa.motivoIndisponibilidade}
+              <strong>Motivo da indisponibilidade:</strong>{' '}
+              {roupa.motivoIndisponibilidade || 'Não informado'}
             </p>
           )}
 
           <div className="roupa-acoes">
             {roupa.indisponivel ? (
-              <button
-                className="btn-edit"
-                onClick={() => disponibilizarRoupa(roupa.id)}
-              >
-                Disponibilizar roupa
-              </button>
+              <>
+                <button
+                  className="btn-primary"
+                  onClick={() => restaurarRoupa(roupa.id)}
+                >
+                  Restaurar roupa
+                </button>
+
+                <button
+                  className="btn-danger"
+                  onClick={() => excluirRoupa(roupa.id)}
+                >
+                  Excluir
+                </button>
+              </>
             ) : (
               <>
                 <button
@@ -150,27 +205,17 @@ function App() {
                 </button>
 
                 <button
-                  className="btn-edit"
-                  onClick={() => {
-                    setRoupaParaArquivar(roupa.id)
-                    setMotivoSelecionado('Para lavar')
-                  }}
+                  className="btn-secondary"
+                  onClick={() => iniciarIndisponibilidade(roupa)}
                 >
                   Marcar indisponível
                 </button>
               </>
             )}
-
-            <button
-              className="btn-danger"
-              onClick={() => excluirRoupa(roupa.id)}
-            >
-              Excluir
-            </button>
           </div>
 
-          {roupaParaArquivar === roupa.id && (
-            <div className="roupa-detalhes">
+          {roupaParaIndisponibilizar === roupa.id && (
+            <div className="roupa-detalhes motivo-form">
               <label htmlFor={`motivo-${roupa.id}`}>
                 Motivo da indisponibilidade:
               </label>
@@ -178,24 +223,40 @@ function App() {
               <select
                 id={`motivo-${roupa.id}`}
                 value={motivoSelecionado}
-                onChange={(event) => setMotivoSelecionado(event.target.value)}
+                onChange={(event) =>
+                  setMotivoSelecionado(event.target.value)
+                }
               >
-                <option>Para lavar</option>
-                <option>No conserto</option>
-                <option>Emprestada</option>
-                <option>Outro</option>
+                {motivosIndisponibilidade.map((motivo) => (
+                  <option key={motivo} value={motivo}>
+                    {motivo}
+                  </option>
+                ))}
               </select>
+
+              {motivoSelecionado === 'Outro' && (
+                <input
+                  type="text"
+                  value={outroMotivo}
+                  onChange={(event) => setOutroMotivo(event.target.value)}
+                  placeholder="Informe o motivo"
+                  aria-label="Outro motivo da indisponibilidade"
+                />
+              )}
 
               <button
                 className="btn-primary"
-                onClick={() => arquivarRoupa(roupa.id)}
+                onClick={() => confirmarIndisponibilidade(roupa.id)}
+                disabled={
+                  motivoSelecionado === 'Outro' && !outroMotivo.trim()
+                }
               >
                 Confirmar
               </button>
 
               <button
                 className="btn-text"
-                onClick={() => setRoupaParaArquivar(null)}
+                onClick={() => setRoupaParaIndisponibilizar(null)}
               >
                 Cancelar
               </button>
@@ -206,8 +267,31 @@ function App() {
     )
   }
 
-  const roupasDisponiveis = roupas.filter((roupa) => !roupa.indisponivel)
-  const roupasArquivadas = roupas.filter((roupa) => roupa.indisponivel)
+  function renderizarLista(lista) {
+    if (lista.length === 0) {
+      return (
+        <div className="lista-vazia">
+          <h3>Nenhuma roupa encontrada</h3>
+          <p>Quando houver peças nesta seção, elas aparecerão aqui.</p>
+        </div>
+      )
+    }
+
+    return (
+      <div className="roupas-grid">
+        {lista.map((roupa) => renderizarCard(roupa))}
+      </div>
+    )
+  }
+
+  const categoriaSelecionada = secaoAtiva.startsWith('categoria:')
+    ? secaoAtiva.replace('categoria:', '')
+    : null
+
+  const roupasDaCategoria = roupasDisponiveis.filter(
+    (roupa) => roupa.categoria === categoriaSelecionada
+  )
+
   const ultimasRoupas = [...roupasDisponiveis].slice(-4).reverse()
 
   return (
@@ -218,10 +302,7 @@ function App() {
       />
 
       <div className="main-container">
-        <Header
-          secaoAtiva={secaoAtiva}
-          onAdicionar={adicionarRoupa}
-        />
+        <Header secaoAtiva={secaoAtiva} />
 
         <main className="main-content">
           {mostrarFormulario ? (
@@ -237,7 +318,9 @@ function App() {
                 <section className="dashboard">
                   <div className="dashboard-intro">
                     <div>
-                      <span className="dashboard-subtitle">SEU ESPAÇO PESSOAL</span>
+                      <span className="dashboard-subtitle">
+                        SEU ESPAÇO PESSOAL
+                      </span>
                       <h2>Bem-vinda ao seu guarda-roupa!</h2>
                       <p>
                         Organize suas peças e acompanhe tudo o que você tem.
@@ -253,8 +336,8 @@ function App() {
                     <div className="stat-card">
                       <span className="stat-icon">♧</span>
                       <div>
-                        <p>Total de roupas</p>
-                        <strong>{roupas.length}</strong>
+                        <p>Roupas disponíveis</p>
+                        <strong>{roupasDisponiveis.length}</strong>
                       </div>
                     </div>
 
@@ -269,8 +352,8 @@ function App() {
                     <div className="stat-card">
                       <span className="stat-icon">▤</span>
                       <div>
-                        <p>Arquivadas</p>
-                        <strong>{roupasArquivadas.length}</strong>
+                        <p>Indisponíveis</p>
+                        <strong>{roupasIndisponiveis.length}</strong>
                       </div>
                     </div>
 
@@ -300,7 +383,7 @@ function App() {
 
                     {ultimasRoupas.length > 0 ? (
                       <div className="roupas-grid">
-                        {ultimasRoupas.map(renderizarCard)}
+                        {ultimasRoupas.map((roupa) => renderizarCard(roupa))}
                       </div>
                     ) : (
                       <div className="lista-vazia">
@@ -310,7 +393,10 @@ function App() {
                           Adicione sua primeira peça para começar a organizar
                           suas roupas.
                         </p>
-                        <button className="btn-primary" onClick={adicionarRoupa}>
+                        <button
+                          className="btn-primary"
+                          onClick={adicionarRoupa}
+                        >
                           Adicionar primeira roupa
                         </button>
                       </div>
@@ -325,33 +411,17 @@ function App() {
                     <div>
                       <span className="dashboard-subtitle">SEU ACERVO</span>
                       <h2>Todas as minhas roupas</h2>
-                      <p>{roupasDisponiveis.length} peça(s) disponível(is)</p>
+                      <p>
+                        {roupasDisponiveis.length} peça(s) disponível(is)
+                      </p>
                     </div>
+
+                    <button className="btn-primary" onClick={adicionarRoupa}>
+                      + Adicionar roupa
+                    </button>
                   </div>
 
-                  {roupasDisponiveis.length > 0 ? (
-                    <div className="roupas-grid">
-                      {roupasDisponiveis.map(renderizarCard)}
-                    </div>
-                  ) : (
-                    <div className="lista-vazia">
-                      <h3>Nenhuma roupa disponível</h3>
-                      <p>Adicione uma peça ou consulte os itens arquivados.</p>
-                      <button
-                        className="btn-primary"
-                        onClick={() => setSecaoAtiva('arquivadas')}
-                      >
-                        Ver arquivadas
-                      </button>
-                    </div>
-                  )}
-                </section>
-              )}
-
-              {secaoAtiva === 'favoritas' && (
-                <section className="lista-vazia">
-                  <h2>Peças favoritas</h2>
-                  <p>A funcionalidade de favoritas será implementada depois.</p>
+                  {renderizarLista(roupasDisponiveis)}
                 </section>
               )}
 
@@ -359,31 +429,55 @@ function App() {
                 <section>
                   <div className="section-heading">
                     <div>
-                      <span className="dashboard-subtitle">INDISPONÍVEIS</span>
-                      <h2>Roupas arquivadas</h2>
-                      <p>{roupasArquivadas.length} peça(s) indisponível(is)</p>
+                      <span className="dashboard-subtitle">
+                        FORA DE USO NO MOMENTO
+                      </span>
+                      <h2>Roupas indisponíveis</h2>
+                      <p>
+                        {roupasIndisponiveis.length} peça(s) indisponível(is)
+                      </p>
                     </div>
                   </div>
 
-                  {roupasArquivadas.length > 0 ? (
-                    <div className="roupas-grid">
-                      {roupasArquivadas.map(renderizarCard)}
-                    </div>
-                  ) : (
-                    <div className="lista-vazia">
-                      <h3>Nenhuma roupa arquivada</h3>
+                  {renderizarLista(roupasIndisponiveis)}
+                </section>
+              )}
+
+              {categoriaSelecionada && (
+                <section>
+                  <div className="section-heading">
+                    <div>
+                      <span className="dashboard-subtitle">CATEGORIA</span>
+                      <h2>{categoriaSelecionada}</h2>
                       <p>
-                        As roupas marcadas como indisponíveis aparecerão aqui.
+                        {roupasDaCategoria.length} peça(s) nesta categoria
                       </p>
                     </div>
-                  )}
+
+                    <button className="btn-primary" onClick={adicionarRoupa}>
+                      + Adicionar roupa
+                    </button>
+                  </div>
+
+                  {renderizarLista(roupasDaCategoria)}
+                </section>
+              )}
+
+              {secaoAtiva === 'favoritas' && (
+                <section className="lista-vazia">
+                  <h2>Peças favoritas</h2>
+                  <p>
+                    A funcionalidade de favoritas será implementada depois.
+                  </p>
                 </section>
               )}
 
               {secaoAtiva === 'combinacoes' && (
                 <section className="lista-vazia">
                   <h2>Minhas combinações</h2>
-                  <p>A funcionalidade de combinações será implementada depois.</p>
+                  <p>
+                    A funcionalidade de combinações será implementada depois.
+                  </p>
                 </section>
               )}
             </>
