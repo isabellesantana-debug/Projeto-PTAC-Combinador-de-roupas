@@ -1,4 +1,14 @@
 
+const categorias = [
+  'Parte de cima',
+  'Parte de baixo',
+  'Peça única',
+  'Agasalhos',
+  'Calçados',
+  'Acessórios',
+  'Outros',
+]
+
 function Sidebar({ secaoAtiva, setSecaoAtiva }) {
   const menus = [
     { id: 'inicio', nome: 'Início', icone: '⌂' },
@@ -21,9 +31,7 @@ function Sidebar({ secaoAtiva, setSecaoAtiva }) {
         {menus.map((menu) => (
           <button
             key={menu.id}
-            className={`sidebar-link ${
-              secaoAtiva === menu.id ? 'active' : ''
-            }`}
+            className={`sidebar-link ${secaoAtiva === menu.id ? 'active' : ''}`}
             onClick={() => setSecaoAtiva(menu.id)}
           >
             <span className="sidebar-icon">{menu.icone}</span>
@@ -32,12 +40,22 @@ function Sidebar({ secaoAtiva, setSecaoAtiva }) {
         ))}
       </nav>
 
-      <div className="sidebar-categorias">
+      <nav className="sidebar-categorias">
         <p className="sidebar-label">CATEGORIAS</p>
-        <p className="categoria-aviso">
-          As categorias cadastradas aparecerão aqui.
-        </p>
-      </div>
+
+        {categorias.map((categoria) => (
+          <button
+            key={categoria}
+            className={`sidebar-link ${
+              secaoAtiva === `categoria:${categoria}` ? 'active' : ''
+            }`}
+            onClick={() => setSecaoAtiva(`categoria:${categoria}`)}
+          >
+            <span className="sidebar-icon">·</span>
+            {categoria}
+          </button>
+        ))}
+      </nav>
 
       <div className="sidebar-footer">
         <span>Combinador de Roupas</span>

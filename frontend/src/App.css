@@ -724,3 +724,47 @@ textarea {
     grid-template-columns: 1fr;
   }
 }
+
+
+/* CABEÇALHO */
+
+.content-header {
+  min-height: 125px;
+  align-items: center;
+}
+
+.header-subtitle {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--accent);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+}
+
+/* CATEGORIAS DO MENU */
+
+.sidebar-categorias {
+  padding-bottom: 20px;
+}
+
+.sidebar-categorias .sidebar-link {
+  padding-top: 9px;
+  padding-bottom: 9px;
+  font-size: 13px;
+}
+
+.sidebar-categorias .sidebar-icon {
+  width: 20px;
+  color: #e9d9d0;
+  font-size: 22px;
+}
+
+/* FORMULÁRIO */
+
+.form-subtitle {
+  color: var(--accent);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}

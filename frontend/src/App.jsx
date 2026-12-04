@@ -12,6 +12,9 @@ function App() {
   const [mostrarFormulario, setMostrarFormulario] = useState(false)
   const [roupaEmEdicao, setRoupaEmEdicao] = useState(null)
 
+  const roupasAtivas = roupas.filter((roupa) => !roupa.arquivada)
+  const roupasArquivadas = roupas.filter((roupa) => roupa.arquivada)
+
   function adicionarRoupa() {
     setRoupaEmEdicao(null)
     setMostrarFormulario(true)
@@ -22,14 +25,14 @@ function App() {
       setRoupas((atuais) =>
         atuais.map((item) =>
           item.id === roupaEmEdicao.id
-            ? { ...roupa, id: item.id }
+            ? { ...roupa, id: item.id, arquivada: item.arquivada || false }
             : item
         )
       )
     } else {
       setRoupas((atuais) => [
         ...atuais,
-        { ...roupa, id: crypto.randomUUID() },
+        { ...roupa, id: crypto.randomUUID(), arquivada: false },
       ])
     }
 
@@ -47,11 +50,27 @@ function App() {
     setRoupaEmEdicao(null)
   }
 
+  function arquivarRoupa(id) {
+    setRoupas((atuais) =>
+      atuais.map((roupa) =>
+        roupa.id === id ? { ...roupa, arquivada: true } : roupa
+      )
+    )
+  }
+
+  function restaurarRoupa(id) {
+    setRoupas((atuais) =>
+      atuais.map((roupa) =>
+        roupa.id === id ? { ...roupa, arquivada: false } : roupa
+      )
+    )
+  }
+
   function excluirRoupa(id) {
     setRoupas((atuais) => atuais.filter((roupa) => roupa.id !== id))
   }
 
-  function renderizarCard(roupa) {
+  function renderizarCard(roupa, modo = 'normal') {
     return (
       <article className="roupa-card" key={roupa.id}>
         <div className="roupa-imagem">
@@ -89,26 +108,71 @@ function App() {
           )}
 
           <div className="roupa-acoes">
-            <button
-              className="btn-edit"
-              onClick={() => editarRoupa(roupa)}
-            >
-              Editar
-            </button>
+            {modo === 'arquivada' ? (
+              <>
+                <button
+                  className="btn-edit"
+                  onClick={() => restaurarRoupa(roupa.id)}
+                >
+                  Restaurar
+                </button>
 
-            <button
-              className="btn-danger"
-              onClick={() => excluirRoupa(roupa.id)}
-            >
-              Excluir
-            </button>
+                <button
+                  className="btn-danger"
+                  onClick={() => {
+                    if (window.confirm('Excluir esta roupa definitivamente?')) {
+                      excluirRoupa(roupa.id)
+                    }
+                  }}
+                >
+                  Excluir
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  className="btn-edit"
+                  onClick={() => editarRoupa(roupa)}
+                >
+                  Editar
+                </button>
+
+                <button
+                  className="btn-secondary"
+                  onClick={() => arquivarRoupa(roupa.id)}
+                >
+                  Arquivar
+                </button>
+              </>
+            )}
           </div>
         </div>
       </article>
     )
   }
 
-  const ultimasRoupas = [...roupas].slice(-4).reverse()
+  const ultimasRoupas = [...roupasAtivas].slice(-4).reverse()
+
+  function renderizarLista(lista, modo = 'normal') {
+    return lista.length > 0 ? (
+      <div className="roupas-grid">
+        {lista.map((roupa) => renderizarCard(roupa, modo))}
+      </div>
+    ) : (
+      <div className="lista-vazia">
+        <h3>Nenhuma roupa encontrada</h3>
+        <p>Quando houver peças nesta seção, elas aparecerão aqui.</p>
+      </div>
+    )
+  }
+
+  const categoriaSelecionada = secaoAtiva.startsWith('categoria:')
+    ? secaoAtiva.replace('categoria:', '')
+    : null
+
+  const roupasDaCategoria = roupasAtivas.filter(
+    (roupa) => roupa.categoria === categoriaSelecionada
+  )
 
   return (
     <div className="app-layout">
@@ -118,10 +182,7 @@ function App() {
       />
 
       <div className="main-container">
-        <Header
-          secaoAtiva={secaoAtiva}
-          onAdicionar={adicionarRoupa}
-        />
+        <Header secaoAtiva={secaoAtiva} />
 
         <main className="main-content">
           {mostrarFormulario ? (
@@ -154,7 +215,7 @@ function App() {
                       <span className="stat-icon">♧</span>
                       <div>
                         <p>Total de roupas</p>
-                        <strong>{roupas.length}</strong>
+                        <strong>{roupasAtivas.length}</strong>
                       </div>
                     </div>
 
@@ -170,7 +231,7 @@ function App() {
                       <span className="stat-icon">▤</span>
                       <div>
                         <p>Arquivadas</p>
-                        <strong>0</strong>
+                        <strong>{roupasArquivadas.length}</strong>
                       </div>
                     </div>
 
@@ -200,7 +261,7 @@ function App() {
 
                     {ultimasRoupas.length > 0 ? (
                       <div className="roupas-grid">
-                        {ultimasRoupas.map(renderizarCard)}
+                        {ultimasRoupas.map((roupa) => renderizarCard(roupa))}
                       </div>
                     ) : (
                       <div className="lista-vazia">
@@ -225,23 +286,45 @@ function App() {
                     <div>
                       <span className="dashboard-subtitle">SEU ACERVO</span>
                       <h2>Todas as minhas roupas</h2>
-                      <p>{roupas.length} peça(s) cadastrada(s)</p>
+                      <p>{roupasAtivas.length} peça(s) cadastrada(s)</p>
+                    </div>
+                    <button className="btn-primary" onClick={adicionarRoupa}>
+                      + Adicionar roupa
+                    </button>
+                  </div>
+
+                  {renderizarLista(roupasAtivas)}
+                </section>
+              )}
+
+              {secaoAtiva === 'arquivadas' && (
+                <section>
+                  <div className="section-heading">
+                    <div>
+                      <span className="dashboard-subtitle">SEU ACERVO</span>
+                      <h2>Roupas arquivadas</h2>
+                      <p>{roupasArquivadas.length} peça(s) arquivada(s)</p>
                     </div>
                   </div>
 
-                  {roupas.length > 0 ? (
-                    <div className="roupas-grid">
-                      {roupas.map(renderizarCard)}
+                  {renderizarLista(roupasArquivadas, 'arquivada')}
+                </section>
+              )}
+
+              {categoriaSelecionada && (
+                <section>
+                  <div className="section-heading">
+                    <div>
+                      <span className="dashboard-subtitle">CATEGORIA</span>
+                      <h2>{categoriaSelecionada}</h2>
+                      <p>{roupasDaCategoria.length} peça(s) nesta categoria</p>
                     </div>
-                  ) : (
-                    <div className="lista-vazia">
-                      <h3>Nenhuma roupa cadastrada ainda</h3>
-                      <p>Adicione uma peça para começar.</p>
-                      <button className="btn-primary" onClick={adicionarRoupa}>
-                        Adicionar roupa
-                      </button>
-                    </div>
-                  )}
+                    <button className="btn-primary" onClick={adicionarRoupa}>
+                      + Adicionar roupa
+                    </button>
+                  </div>
+
+                  {renderizarLista(roupasDaCategoria)}
                 </section>
               )}
 
@@ -249,13 +332,6 @@ function App() {
                 <section className="lista-vazia">
                   <h2>Peças favoritas</h2>
                   <p>A funcionalidade de favoritas será implementada depois.</p>
-                </section>
-              )}
-
-              {secaoAtiva === 'arquivadas' && (
-                <section className="lista-vazia">
-                  <h2>Roupas arquivadas</h2>
-                  <p>A funcionalidade de arquivamento será implementada depois.</p>
                 </section>
               )}
 
