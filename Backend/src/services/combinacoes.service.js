@@ -1,3 +1,4 @@
+
 import * as combinacoesModel from "../models/combinacoes.model.js";
 import * as calcasModel from "../models/calcas.model.js";
 import * as blusasModel from "../models/blusas.model.js";
@@ -33,11 +34,5 @@ export async function create(dados) {
 }
 
 export async function remove(id) {
-    const resultado = await combinacoesModel.remove(id);
-
-    if (!resultado) {
-        return null;
-    }
-
-    return resultado;
+    return combinacoesModel.remove(id);
 }
