@@ -11,6 +11,8 @@ function App() {
   const [roupas, setRoupas] = useState([])
   const [mostrarFormulario, setMostrarFormulario] = useState(false)
   const [roupaEmEdicao, setRoupaEmEdicao] = useState(null)
+  const [roupaParaArquivar, setRoupaParaArquivar] = useState(null)
+  const [motivoSelecionado, setMotivoSelecionado] = useState('Para lavar')
 
   function adicionarRoupa() {
     setRoupaEmEdicao(null)
@@ -22,14 +24,19 @@ function App() {
       setRoupas((atuais) =>
         atuais.map((item) =>
           item.id === roupaEmEdicao.id
-            ? { ...roupa, id: item.id }
+            ? { ...roupa, id: item.id, indisponivel: item.indisponivel, motivoIndisponibilidade: item.motivoIndisponibilidade }
             : item
         )
       )
     } else {
       setRoupas((atuais) => [
         ...atuais,
-        { ...roupa, id: crypto.randomUUID() },
+        {
+          ...roupa,
+          id: crypto.randomUUID(),
+          indisponivel: false,
+          motivoIndisponibilidade: '',
+        },
       ])
     }
 
@@ -49,6 +56,37 @@ function App() {
 
   function excluirRoupa(id) {
     setRoupas((atuais) => atuais.filter((roupa) => roupa.id !== id))
+  }
+
+  function arquivarRoupa(id) {
+    setRoupas((atuais) =>
+      atuais.map((roupa) =>
+        roupa.id === id
+          ? {
+              ...roupa,
+              indisponivel: true,
+              motivoIndisponibilidade: motivoSelecionado,
+            }
+          : roupa
+      )
+    )
+
+    setRoupaParaArquivar(null)
+    setMotivoSelecionado('Para lavar')
+  }
+
+  function disponibilizarRoupa(id) {
+    setRoupas((atuais) =>
+      atuais.map((roupa) =>
+        roupa.id === id
+          ? {
+              ...roupa,
+              indisponivel: false,
+              motivoIndisponibilidade: '',
+            }
+          : roupa
+      )
+    )
   }
 
   function renderizarCard(roupa) {
@@ -88,13 +126,40 @@ function App() {
             <p className="roupa-descricao">{roupa.descricao}</p>
           )}
 
+          {roupa.indisponivel && (
+            <p className="roupa-descricao">
+              <strong>Indisponível:</strong> {roupa.motivoIndisponibilidade}
+            </p>
+          )}
+
           <div className="roupa-acoes">
-            <button
-              className="btn-edit"
-              onClick={() => editarRoupa(roupa)}
-            >
-              Editar
-            </button>
+            {roupa.indisponivel ? (
+              <button
+                className="btn-edit"
+                onClick={() => disponibilizarRoupa(roupa.id)}
+              >
+                Disponibilizar roupa
+              </button>
+            ) : (
+              <>
+                <button
+                  className="btn-edit"
+                  onClick={() => editarRoupa(roupa)}
+                >
+                  Editar
+                </button>
+
+                <button
+                  className="btn-edit"
+                  onClick={() => {
+                    setRoupaParaArquivar(roupa.id)
+                    setMotivoSelecionado('Para lavar')
+                  }}
+                >
+                  Marcar indisponível
+                </button>
+              </>
+            )}
 
             <button
               className="btn-danger"
@@ -103,12 +168,47 @@ function App() {
               Excluir
             </button>
           </div>
+
+          {roupaParaArquivar === roupa.id && (
+            <div className="roupa-detalhes">
+              <label htmlFor={`motivo-${roupa.id}`}>
+                Motivo da indisponibilidade:
+              </label>
+
+              <select
+                id={`motivo-${roupa.id}`}
+                value={motivoSelecionado}
+                onChange={(event) => setMotivoSelecionado(event.target.value)}
+              >
+                <option>Para lavar</option>
+                <option>No conserto</option>
+                <option>Emprestada</option>
+                <option>Outro</option>
+              </select>
+
+              <button
+                className="btn-primary"
+                onClick={() => arquivarRoupa(roupa.id)}
+              >
+                Confirmar
+              </button>
+
+              <button
+                className="btn-text"
+                onClick={() => setRoupaParaArquivar(null)}
+              >
+                Cancelar
+              </button>
+            </div>
+          )}
         </div>
       </article>
     )
   }
 
-  const ultimasRoupas = [...roupas].slice(-4).reverse()
+  const roupasDisponiveis = roupas.filter((roupa) => !roupa.indisponivel)
+  const roupasArquivadas = roupas.filter((roupa) => roupa.indisponivel)
+  const ultimasRoupas = [...roupasDisponiveis].slice(-4).reverse()
 
   return (
     <div className="app-layout">
@@ -170,7 +270,7 @@ function App() {
                       <span className="stat-icon">▤</span>
                       <div>
                         <p>Arquivadas</p>
-                        <strong>0</strong>
+                        <strong>{roupasArquivadas.length}</strong>
                       </div>
                     </div>
 
@@ -225,20 +325,23 @@ function App() {
                     <div>
                       <span className="dashboard-subtitle">SEU ACERVO</span>
                       <h2>Todas as minhas roupas</h2>
-                      <p>{roupas.length} peça(s) cadastrada(s)</p>
+                      <p>{roupasDisponiveis.length} peça(s) disponível(is)</p>
                     </div>
                   </div>
 
-                  {roupas.length > 0 ? (
+                  {roupasDisponiveis.length > 0 ? (
                     <div className="roupas-grid">
-                      {roupas.map(renderizarCard)}
+                      {roupasDisponiveis.map(renderizarCard)}
                     </div>
                   ) : (
                     <div className="lista-vazia">
-                      <h3>Nenhuma roupa cadastrada ainda</h3>
-                      <p>Adicione uma peça para começar.</p>
-                      <button className="btn-primary" onClick={adicionarRoupa}>
-                        Adicionar roupa
+                      <h3>Nenhuma roupa disponível</h3>
+                      <p>Adicione uma peça ou consulte os itens arquivados.</p>
+                      <button
+                        className="btn-primary"
+                        onClick={() => setSecaoAtiva('arquivadas')}
+                      >
+                        Ver arquivadas
                       </button>
                     </div>
                   )}
@@ -253,9 +356,27 @@ function App() {
               )}
 
               {secaoAtiva === 'arquivadas' && (
-                <section className="lista-vazia">
-                  <h2>Roupas arquivadas</h2>
-                  <p>A funcionalidade de arquivamento será implementada depois.</p>
+                <section>
+                  <div className="section-heading">
+                    <div>
+                      <span className="dashboard-subtitle">INDISPONÍVEIS</span>
+                      <h2>Roupas arquivadas</h2>
+                      <p>{roupasArquivadas.length} peça(s) indisponível(is)</p>
+                    </div>
+                  </div>
+
+                  {roupasArquivadas.length > 0 ? (
+                    <div className="roupas-grid">
+                      {roupasArquivadas.map(renderizarCard)}
+                    </div>
+                  ) : (
+                    <div className="lista-vazia">
+                      <h3>Nenhuma roupa arquivada</h3>
+                      <p>
+                        As roupas marcadas como indisponíveis aparecerão aqui.
+                      </p>
+                    </div>
+                  )}
                 </section>
               )}
 
