@@ -1,12 +1,21 @@
 
 import RoupaCard from './RoupaCard'
 
-function RoupaList({ roupas, onEditar, onExcluir }) {
+function RoupaList({
+  roupas,
+  onEditar,
+  onExcluir,
+  onRestaurar,
+  onMarcarIndisponivel,
+  roupaParaIndisponibilizar,
+  onConfirmarIndisponibilidade,
+  onCancelarIndisponibilidade,
+}) {
   if (roupas.length === 0) {
     return (
       <div className="lista-vazia">
-        <h3>Nenhuma roupa cadastrada</h3>
-        <p>Adicione sua primeira peça para começar a organizar seu guarda-roupa.</p>
+        <h3>Nenhuma roupa encontrada</h3>
+        <p>Quando houver peças nesta seção, elas aparecerão aqui.</p>
       </div>
     )
   }
@@ -19,6 +28,11 @@ function RoupaList({ roupas, onEditar, onExcluir }) {
           roupa={roupa}
           onEditar={onEditar}
           onExcluir={onExcluir}
+          onRestaurar={onRestaurar}
+          onMarcarIndisponivel={onMarcarIndisponivel}
+          mostrarMotivo={roupaParaIndisponibilizar === roupa.id}
+          onConfirmarIndisponibilidade={onConfirmarIndisponibilidade}
+          onCancelarIndisponibilidade={onCancelarIndisponibilidade}
         />
       ))}
     </div>

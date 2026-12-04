@@ -2,7 +2,7 @@
 function Header({ secaoAtiva }) {
   const titulos = {
     inicio: {
-      titulo: 'Meu guarda-roupa',
+      titulo: 'Meu Guarda-Roupa',
       descricao: 'Um espaço para organizar suas peças e explorar seu estilo.',
     },
     todas: {
@@ -14,8 +14,8 @@ function Header({ secaoAtiva }) {
       descricao: 'Suas peças preferidas reunidas em um só lugar.',
     },
     arquivadas: {
-      titulo: 'Roupas arquivadas',
-      descricao: 'Peças que você decidiu guardar temporariamente.',
+      titulo: 'Roupas indisponíveis',
+      descricao: 'Peças que não podem ser utilizadas no momento.',
     },
     combinacoes: {
       titulo: 'Minhas combinações',

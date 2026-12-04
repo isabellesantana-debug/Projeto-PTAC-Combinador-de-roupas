@@ -793,3 +793,22 @@ textarea {
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+.busca-container {
+  margin: 20px 0;
+}
+
+.busca-container input {
+  width: 100%;
+  max-width: 420px;
+  padding: 12px 15px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  outline: none;
+}
+
+.busca-container input:focus {
+  border-color: var(--accent);
+}

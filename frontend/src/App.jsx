@@ -1,49 +1,49 @@
-
 import { useState } from 'react'
 import './App.css'
-
 import Sidebar from './components/Sidebar'
 import Header from './components/Header'
 import RoupaForm from './components/RoupaForm'
-
-const motivosIndisponibilidade = [
-  'Para lavar',
-  'No conserto',
-  'Emprestada',
-  'Outro',
-]
+import RoupaList from './components/RoupaList'
+import SearchBar from './components/SearchBar'
+import { filtrarRoupas } from './utils/filtrar-roupas'
 
 function App() {
   const [secaoAtiva, setSecaoAtiva] = useState('inicio')
   const [roupas, setRoupas] = useState([])
   const [mostrarFormulario, setMostrarFormulario] = useState(false)
   const [roupaEmEdicao, setRoupaEmEdicao] = useState(null)
-
-  const [roupaParaIndisponibilizar, setRoupaParaIndisponibilizar] =
-    useState(null)
-  const [motivoSelecionado, setMotivoSelecionado] = useState('Para lavar')
-  const [outroMotivo, setOutroMotivo] = useState('')
-
-  // Peças disponíveis e indisponíveis
+  const [termoBusca, setTermoBusca] = useState('')
+  const [roupaParaIndisponibilizar, setRoupaParaIndisponibilizar] = useState(null)
   const roupasDisponiveis = roupas.filter((roupa) => !roupa.indisponivel)
   const roupasIndisponiveis = roupas.filter((roupa) => roupa.indisponivel)
 
-  // Abre o formulário para cadastrar uma peça
+  const categoriaSelecionada = secaoAtiva.startsWith('categoria:')
+    ? secaoAtiva.replace('categoria:', '')
+    : null
+
+  const roupasDaCategoria = roupasDisponiveis.filter(
+    (roupa) => roupa.categoria === categoriaSelecionada
+  )
+
+  const roupasFiltradas = filtrarRoupas(roupasDisponiveis, termoBusca)
+  const roupasDaCategoriaFiltradas = filtrarRoupas(
+    roupasDaCategoria,
+    termoBusca
+  )
+
+  const ultimasRoupas = [...roupasDisponiveis].slice(-4).reverse()
+
   function adicionarRoupa() {
     setRoupaEmEdicao(null)
     setMostrarFormulario(true)
   }
 
-  // Salva uma peça nova ou as alterações de uma peça existente
   function salvarRoupa(roupa) {
     if (roupaEmEdicao) {
       setRoupas((atuais) =>
         atuais.map((item) =>
           item.id === roupaEmEdicao.id
-            ? {
-                ...item,
-                ...roupa,
-              }
+            ? { ...item, ...roupa }
             : item
         )
       )
@@ -73,27 +73,14 @@ function App() {
     setRoupaEmEdicao(null)
   }
 
-  // Abre a escolha do motivo da indisponibilidade
   function iniciarIndisponibilidade(roupa) {
     setRoupaParaIndisponibilizar(roupa.id)
-    setMotivoSelecionado('Para lavar')
-    setOutroMotivo('')
   }
 
-  // Confirma a indisponibilidade e salva o motivo
-  function confirmarIndisponibilidade(id) {
-    const motivo =
-      motivoSelecionado === 'Outro'
-        ? outroMotivo.trim()
-        : motivoSelecionado
-
-    if (!motivo) {
-      return
-    }
-
+  function confirmarIndisponibilidade(motivo) {
     setRoupas((atuais) =>
       atuais.map((roupa) =>
-        roupa.id === id
+        roupa.id === roupaParaIndisponibilizar
           ? {
               ...roupa,
               indisponivel: true,
@@ -104,11 +91,12 @@ function App() {
     )
 
     setRoupaParaIndisponibilizar(null)
-    setMotivoSelecionado('Para lavar')
-    setOutroMotivo('')
   }
 
-  // Restaura a peça para Todas as roupas
+  function cancelarIndisponibilidade() {
+    setRoupaParaIndisponibilizar(null)
+  }
+
   function restaurarRoupa(id) {
     setRoupas((atuais) =>
       atuais.map((roupa) =>
@@ -123,7 +111,6 @@ function App() {
     )
   }
 
-  // Exclui a peça definitivamente
   function excluirRoupa(id) {
     const confirmar = window.confirm(
       'Deseja excluir esta roupa definitivamente? Essa ação não poderá ser desfeita.'
@@ -134,165 +121,15 @@ function App() {
     setRoupas((atuais) => atuais.filter((roupa) => roupa.id !== id))
   }
 
-  function renderizarCard(roupa) {
-    return (
-      <article className="roupa-card" key={roupa.id}>
-        <div className="roupa-imagem">
-          {roupa.imagemUrl ? (
-            <img
-              src={roupa.imagemUrl}
-              alt={roupa.nome}
-              onError={(event) => {
-                event.currentTarget.style.display = 'none'
-                event.currentTarget.nextElementSibling.style.display = 'flex'
-              }}
-            />
-          ) : null}
-
-          <div
-            className="imagem-placeholder"
-            style={{ display: roupa.imagemUrl ? 'none' : 'flex' }}
-          >
-            <span>Imagem não disponível</span>
-          </div>
-        </div>
-
-        <div className="roupa-info">
-          <span className="roupa-categoria">{roupa.categoria}</span>
-          <h3>{roupa.nome}</h3>
-
-          <div className="roupa-detalhes">
-            <p><strong>Tipo:</strong> {roupa.tipo}</p>
-            <p><strong>Cor:</strong> {roupa.cor}</p>
-            <p><strong>Estampa:</strong> {roupa.estampa || 'Lisa'}</p>
-          </div>
-
-          {roupa.descricao && (
-            <p className="roupa-descricao">{roupa.descricao}</p>
-          )}
-
-          {roupa.indisponivel && (
-            <p className="roupa-descricao">
-              <strong>Motivo da indisponibilidade:</strong>{' '}
-              {roupa.motivoIndisponibilidade || 'Não informado'}
-            </p>
-          )}
-
-          <div className="roupa-acoes">
-            {roupa.indisponivel ? (
-              <>
-                <button
-                  className="btn-primary"
-                  onClick={() => restaurarRoupa(roupa.id)}
-                >
-                  Restaurar roupa
-                </button>
-
-                <button
-                  className="btn-danger"
-                  onClick={() => excluirRoupa(roupa.id)}
-                >
-                  Excluir
-                </button>
-              </>
-            ) : (
-              <>
-                <button
-                  className="btn-edit"
-                  onClick={() => editarRoupa(roupa)}
-                >
-                  Editar
-                </button>
-
-                <button
-                  className="btn-secondary"
-                  onClick={() => iniciarIndisponibilidade(roupa)}
-                >
-                  Marcar indisponível
-                </button>
-              </>
-            )}
-          </div>
-
-          {roupaParaIndisponibilizar === roupa.id && (
-            <div className="roupa-detalhes motivo-form">
-              <label htmlFor={`motivo-${roupa.id}`}>
-                Motivo da indisponibilidade:
-              </label>
-
-              <select
-                id={`motivo-${roupa.id}`}
-                value={motivoSelecionado}
-                onChange={(event) =>
-                  setMotivoSelecionado(event.target.value)
-                }
-              >
-                {motivosIndisponibilidade.map((motivo) => (
-                  <option key={motivo} value={motivo}>
-                    {motivo}
-                  </option>
-                ))}
-              </select>
-
-              {motivoSelecionado === 'Outro' && (
-                <input
-                  type="text"
-                  value={outroMotivo}
-                  onChange={(event) => setOutroMotivo(event.target.value)}
-                  placeholder="Informe o motivo"
-                  aria-label="Outro motivo da indisponibilidade"
-                />
-              )}
-
-              <button
-                className="btn-primary"
-                onClick={() => confirmarIndisponibilidade(roupa.id)}
-                disabled={
-                  motivoSelecionado === 'Outro' && !outroMotivo.trim()
-                }
-              >
-                Confirmar
-              </button>
-
-              <button
-                className="btn-text"
-                onClick={() => setRoupaParaIndisponibilizar(null)}
-              >
-                Cancelar
-              </button>
-            </div>
-          )}
-        </div>
-      </article>
-    )
+  const propriedadesDaLista = {
+    onEditar: editarRoupa,
+    onExcluir: excluirRoupa,
+    onRestaurar: restaurarRoupa,
+    onMarcarIndisponivel: iniciarIndisponibilidade,
+    roupaParaIndisponibilizar,
+    onConfirmarIndisponibilidade: confirmarIndisponibilidade,
+    onCancelarIndisponibilidade: cancelarIndisponibilidade,
   }
-
-  function renderizarLista(lista) {
-    if (lista.length === 0) {
-      return (
-        <div className="lista-vazia">
-          <h3>Nenhuma roupa encontrada</h3>
-          <p>Quando houver peças nesta seção, elas aparecerão aqui.</p>
-        </div>
-      )
-    }
-
-    return (
-      <div className="roupas-grid">
-        {lista.map((roupa) => renderizarCard(roupa))}
-      </div>
-    )
-  }
-
-  const categoriaSelecionada = secaoAtiva.startsWith('categoria:')
-    ? secaoAtiva.replace('categoria:', '')
-    : null
-
-  const roupasDaCategoria = roupasDisponiveis.filter(
-    (roupa) => roupa.categoria === categoriaSelecionada
-  )
-
-  const ultimasRoupas = [...roupasDisponiveis].slice(-4).reverse()
 
   return (
     <div className="app-layout">
@@ -327,7 +164,10 @@ function App() {
                       </p>
                     </div>
 
-                    <button className="btn-primary" onClick={adicionarRoupa}>
+                    <button
+                      className="btn-primary"
+                      onClick={adicionarRoupa}
+                    >
                       + Nova peça
                     </button>
                   </div>
@@ -382,9 +222,10 @@ function App() {
                     </div>
 
                     {ultimasRoupas.length > 0 ? (
-                      <div className="roupas-grid">
-                        {ultimasRoupas.map((roupa) => renderizarCard(roupa))}
-                      </div>
+                      <RoupaList
+                        roupas={ultimasRoupas}
+                        {...propriedadesDaLista}
+                      />
                     ) : (
                       <div className="lista-vazia">
                         <span className="empty-icon">♧</span>
@@ -416,12 +257,23 @@ function App() {
                       </p>
                     </div>
 
-                    <button className="btn-primary" onClick={adicionarRoupa}>
+                    <button
+                      className="btn-primary"
+                      onClick={adicionarRoupa}
+                    >
                       + Adicionar roupa
                     </button>
                   </div>
 
-                  {renderizarLista(roupasDisponiveis)}
+                  <SearchBar
+                    valor={termoBusca}
+                    onChange={setTermoBusca}
+                  />
+
+                  <RoupaList
+                    roupas={roupasFiltradas}
+                    {...propriedadesDaLista}
+                  />
                 </section>
               )}
 
@@ -439,7 +291,10 @@ function App() {
                     </div>
                   </div>
 
-                  {renderizarLista(roupasIndisponiveis)}
+                  <RoupaList
+                    roupas={roupasIndisponiveis}
+                    {...propriedadesDaLista}
+                  />
                 </section>
               )}
 
@@ -454,12 +309,23 @@ function App() {
                       </p>
                     </div>
 
-                    <button className="btn-primary" onClick={adicionarRoupa}>
+                    <button
+                      className="btn-primary"
+                      onClick={adicionarRoupa}
+                    >
                       + Adicionar roupa
                     </button>
                   </div>
 
-                  {renderizarLista(roupasDaCategoria)}
+                  <SearchBar
+                    valor={termoBusca}
+                    onChange={setTermoBusca}
+                  />
+
+                  <RoupaList
+                    roupas={roupasDaCategoriaFiltradas}
+                    {...propriedadesDaLista}
+                  />
                 </section>
               )}
 
