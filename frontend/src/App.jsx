@@ -1,6 +1,26 @@
 import './App.css'
-
+import { useEffect, useState } from 'react'
 function App() {
+  const [blusas, setBlusas] = useState([])
+  const [calcas, setCalcas] = useState([])
+  const [combinacoes, setCombinacoes] = useState([])
+
+  useEffect(() => {
+
+    setBlusas([
+      { id: 1, nome: "Blusa Azul", cor: "azul" },
+      { id: 2, nome: "Blusa Branca", cor: "branca" }
+    ])
+    setCalcas([
+      { id: 1, nome: "Calça Jeans", cor: "azul" },
+      { id: 2, nome: "Calça Social", cor: "preta" }
+    ])
+    setCombinacoes([
+      { id: 1, blusaId: 1, calcasId: 1 },
+      { id: 2, blusaId: 2, calcasId: 2 }
+    ])
+  }, [])
+
   return (
     <>
       <header>

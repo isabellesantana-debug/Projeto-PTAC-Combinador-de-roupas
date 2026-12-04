@@ -1,3 +1,4 @@
+
 import * as calcasModel from "../models/calcas.model.js";
 
 export async function findAll() {
@@ -78,11 +79,5 @@ export async function patch(id, dados) {
 }
 
 export async function remove(id) {
-    const resultado = await calcasModel.remove(id);
-
-    if (resultado === "Já removida") {
-        throw criarErro("Essa calça já foi removida", 409);
-    }
-
-    return resultado;
+    return calcasModel.remove(id);
 }
