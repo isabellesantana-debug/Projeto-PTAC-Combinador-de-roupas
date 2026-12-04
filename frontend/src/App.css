@@ -36,7 +36,7 @@ textarea {
   font: inherit;
 }
 
-/* ESTRUTURA PRINCIPAL */
+
 
 .app-layout {
   display: flex;
@@ -260,7 +260,6 @@ textarea {
   color: var(--text-h);
 }
 
-/* PAINEL INICIAL */
 
 .dashboard {
   display: flex;
@@ -356,7 +355,6 @@ textarea {
   gap: 15px;
 }
 
-/* FORMULÁRIO */
 
 .roupa-form {
   max-width: 850px;
@@ -459,7 +457,7 @@ textarea {
   border-top: 1px solid var(--border);
 }
 
-/* CARDS DE ROUPAS */
+
 
 .roupas-grid {
   display: grid;
@@ -562,7 +560,7 @@ textarea {
   font-size: 12px;
 }
 
-/* LISTAS VAZIAS */
+
 
 .lista-vazia {
   display: flex;
@@ -600,13 +598,13 @@ textarea {
   font-size: 28px;
 }
 
-/* ESCONDER BOTÃO DO CABEÇALHO */
+
 
 .content-header .btn-primary {
   display: none;
 }
 
-/* RESPONSIVIDADE */
+
 
 @media (max-width: 1000px) {
   .dashboard-stats {
