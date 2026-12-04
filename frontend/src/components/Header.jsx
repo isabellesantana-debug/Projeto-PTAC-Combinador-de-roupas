@@ -9,18 +9,10 @@ function Header({ secaoAtiva }) {
       titulo: 'Todas as roupas',
       descricao: 'Visualize e gerencie todas as peças do seu guarda-roupa.',
     },
-    favoritas: {
-      titulo: 'Minhas favoritas',
-      descricao: 'Suas peças preferidas reunidas em um só lugar.',
-    },
     arquivadas: {
       titulo: 'Roupas indisponíveis',
       descricao: 'Peças que não podem ser utilizadas no momento.',
-    },
-    combinacoes: {
-      titulo: 'Minhas combinações',
-      descricao: 'Organize suas peças em diferentes combinações.',
-    },
+    }
   }
 
   const categoria = secaoAtiva.startsWith('categoria:')

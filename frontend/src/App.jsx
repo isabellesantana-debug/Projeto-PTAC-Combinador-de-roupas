@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { apiGet, apiPost, apiPut, apiPatch, apiDelete } from './api'
 import './App.css'
 import Sidebar from './components/Sidebar'
 import Header from './components/Header'
@@ -14,6 +15,47 @@ function App() {
   const [roupaEmEdicao, setRoupaEmEdicao] = useState(null)
   const [termoBusca, setTermoBusca] = useState('')
   const [roupaParaIndisponibilizar, setRoupaParaIndisponibilizar] = useState(null)
+  const [carregando, setCarregando] = useState(true)
+  const [erro, setErro] = useState('')
+  const [salvando, setSalvando] = useState(false)
+const [atualizandoIndisponibilidade, setAtualizandoIndisponibilidade] = useState(false)
+const [excluindoId, setExcluindoId] = useState(null)
+
+  useEffect(() => {
+    const controller = new AbortController()
+
+    async function carregarRoupas() {
+      try {
+        setCarregando(true)
+        setErro('')
+
+        const resposta = await apiGet('/api/v1/roupas', {
+          signal: controller.signal
+        })
+
+        const dados = Array.isArray(resposta) ? resposta : resposta?.data
+
+        if (!Array.isArray(dados)) {
+          throw new Error('A resposta da API não contém uma lista de roupas.')
+        }
+
+        setRoupas(dados)
+      } catch (erro) {
+        if (erro.name !== 'AbortError') {
+          setErro(erro.message)
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setCarregando(false)
+        }
+      }
+    }
+
+    carregarRoupas()
+
+    return () => controller.abort()
+  }, [])
+
   const roupasDisponiveis = roupas.filter((roupa) => !roupa.indisponivel)
   const roupasIndisponiveis = roupas.filter((roupa) => roupa.indisponivel)
 
@@ -31,36 +73,45 @@ function App() {
     termoBusca
   )
 
-  const ultimasRoupas = [...roupasDisponiveis].slice(-4).reverse()
+  const ultimasRoupas = roupasDisponiveis.slice(0, 4)
 
   function adicionarRoupa() {
     setRoupaEmEdicao(null)
     setMostrarFormulario(true)
   }
 
-  function salvarRoupa(roupa) {
-    if (roupaEmEdicao) {
-      setRoupas((atuais) =>
-        atuais.map((item) =>
-          item.id === roupaEmEdicao.id
-            ? { ...item, ...roupa }
-            : item
-        )
-      )
-    } else {
-      setRoupas((atuais) => [
-        ...atuais,
-        {
-          ...roupa,
-          id: crypto.randomUUID(),
-          indisponivel: false,
-          motivoIndisponibilidade: '',
-        },
-      ])
-    }
+  async function salvarRoupa(roupa) {
+    if (salvando) return
 
-    setMostrarFormulario(false)
-    setRoupaEmEdicao(null)
+    setSalvando(true)
+
+    try {
+      setErro('')
+
+      if (roupaEmEdicao) {
+        const atualizada = await apiPut(
+          `/api/v1/roupas/${roupaEmEdicao.id}`,
+          roupa
+        )
+
+        setRoupas((atuais) =>
+          atuais.map((item) =>
+            item.id === roupaEmEdicao.id ? atualizada : item
+          )
+        )
+      } else {
+        const criada = await apiPost('/api/v1/roupas', roupa)
+
+        setRoupas((atuais) => [criada, ...atuais])
+      }
+
+      setMostrarFormulario(false)
+      setRoupaEmEdicao(null)
+    } catch (erro) {
+      setErro(erro.message)
+    } finally {
+      setSalvando(false)
+    }
   }
 
   function editarRoupa(roupa) {
@@ -77,48 +128,91 @@ function App() {
     setRoupaParaIndisponibilizar(roupa.id)
   }
 
-  function confirmarIndisponibilidade(motivo) {
-    setRoupas((atuais) =>
-      atuais.map((roupa) =>
-        roupa.id === roupaParaIndisponibilizar
-          ? {
-              ...roupa,
-              indisponivel: true,
-              motivoIndisponibilidade: motivo,
-            }
-          : roupa
-      )
-    )
+  async function confirmarIndisponibilidade(motivo) {
+    if (atualizandoIndisponibilidade) return
 
-    setRoupaParaIndisponibilizar(null)
+    setAtualizandoIndisponibilidade(true)
+
+    try {
+      setErro('')
+
+      const atualizada = await apiPatch(
+        `/api/v1/roupas/${roupaParaIndisponibilizar}`,
+        {
+          indisponivel: true,
+          motivoIndisponibilidade: motivo
+        }
+      )
+
+      setRoupas((atuais) =>
+        atuais.map((roupa) =>
+          roupa.id === roupaParaIndisponibilizar
+            ? atualizada
+            : roupa
+        )
+      )
+
+      setRoupaParaIndisponibilizar(null)
+    } catch (erro) {
+      setErro(erro.message)
+    } finally {
+      setAtualizandoIndisponibilidade(false)
+    }
   }
 
   function cancelarIndisponibilidade() {
     setRoupaParaIndisponibilizar(null)
   }
 
-  function restaurarRoupa(id) {
-    setRoupas((atuais) =>
-      atuais.map((roupa) =>
-        roupa.id === id
-          ? {
-              ...roupa,
-              indisponivel: false,
-              motivoIndisponibilidade: '',
-            }
-          : roupa
+  async function restaurarRoupa(id) {
+    if (atualizandoIndisponibilidade) return
+
+    setAtualizandoIndisponibilidade(true)
+
+    try {
+      setErro('')
+
+      const atualizada = await apiPatch(`/api/v1/roupas/${id}`, {
+        indisponivel: false,
+        motivoIndisponibilidade: ''
+      })
+
+      setRoupas((atuais) =>
+        atuais.map((roupa) =>
+          roupa.id === id ? atualizada : roupa
+        )
       )
-    )
+    } catch (erro) {
+      setErro(erro.message)
+    } finally {
+      setAtualizandoIndisponibilidade(false)
+    }
   }
 
-  function excluirRoupa(id) {
+  async function excluirRoupa(id) {
+    if (excluindoId === id) return
+
     const confirmar = window.confirm(
       'Deseja excluir esta roupa definitivamente? Essa ação não poderá ser desfeita.'
     )
 
     if (!confirmar) return
 
-    setRoupas((atuais) => atuais.filter((roupa) => roupa.id !== id))
+    setExcluindoId(id)
+
+    try {
+      setErro('')
+
+      await apiDelete(`/api/v1/roupas/${id}`)
+
+      setRoupas((atuais) =>
+        atuais.filter((roupa) => roupa.id !== id)
+      )
+    } catch (erro) {
+      setErro(erro.message)
+    } finally {
+      setExcluindoId(null)
+    }
   }
 
   const propriedadesDaLista = {
@@ -142,6 +236,20 @@ function App() {
         <Header secaoAtiva={secaoAtiva} />
 
         <main className="main-content">
+          {carregando && <p>Carregando suas roupas...</p>}
+
+          {erro && (
+            <p role="alert" className="mensagem-erro">{erro}</p>
+          )}
+
+          {salvando && <p>Salvando roupa...</p>}
+
+          {atualizandoIndisponibilidade && (
+            <p>Atualizando disponibilidade...</p>
+          )}
+
+          {excluindoId && <p>Excluindo roupa...</p>}
+
           {mostrarFormulario ? (
             <RoupaForm
               key={roupaEmEdicao?.id || 'nova-roupa'}
@@ -182,26 +290,10 @@ function App() {
                     </div>
 
                     <div className="stat-card">
-                      <span className="stat-icon">♡</span>
-                      <div>
-                        <p>Favoritas</p>
-                        <strong>0</strong>
-                      </div>
-                    </div>
-
-                    <div className="stat-card">
                       <span className="stat-icon">▤</span>
                       <div>
                         <p>Indisponíveis</p>
                         <strong>{roupasIndisponiveis.length}</strong>
-                      </div>
-                    </div>
-
-                    <div className="stat-card">
-                      <span className="stat-icon">◇</span>
-                      <div>
-                        <p>Combinações</p>
-                        <strong>0</strong>
                       </div>
                     </div>
                   </div>
@@ -326,24 +418,6 @@ function App() {
                     roupas={roupasDaCategoriaFiltradas}
                     {...propriedadesDaLista}
                   />
-                </section>
-              )}
-
-              {secaoAtiva === 'favoritas' && (
-                <section className="lista-vazia">
-                  <h2>Peças favoritas</h2>
-                  <p>
-                    A funcionalidade de favoritas será implementada depois.
-                  </p>
-                </section>
-              )}
-
-              {secaoAtiva === 'combinacoes' && (
-                <section className="lista-vazia">
-                  <h2>Minhas combinações</h2>
-                  <p>
-                    A funcionalidade de combinações será implementada depois.
-                  </p>
                 </section>
               )}
             </>

@@ -8,42 +8,17 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-model Blusa {
-  id        String   @id @default(auto()) @map("_id") @db.ObjectId
-  nome      String
-  tipo      String
-  cor       String[]
-  estampa   String?
-  manga     String
-  tecido    String?
-  ocasiao   String?
-  descricao String?
-  imagem    Json?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  deletedAt DateTime?
-}
-
-model Calca {
-  id        String   @id @default(auto()) @map("_id") @db.ObjectId
-  nome      String
-  tipo      String
-  cor       String[]
-  modelagem String
-  cintura   String
-  estampa   String?
-  tecido    String?
-  ocasiao   String?
-  descricao String?
-  imagem    Json?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  deletedAt DateTime?
-}
-
-model Combinacao {
-  id        String   @id @default(auto()) @map("_id") @db.ObjectId
-  calcaId   String   @db.ObjectId
-  blusaId   String   @db.ObjectId
-  createdAt DateTime @default(now())
+model Roupa {
+  id                       String   @id @default(auto()) @map("_id") @db.ObjectId
+  nome                     String
+  categoria                String
+  tipo                     String
+  cor                      String
+  estampa                  String   @default("Lisa")
+  descricao                String?
+  imagemUrl                String?
+  indisponivel             Boolean  @default(false)
+  motivoIndisponibilidade  String?
+  createdAt                DateTime @default(now())
+  updatedAt                DateTime @updatedAt
 }

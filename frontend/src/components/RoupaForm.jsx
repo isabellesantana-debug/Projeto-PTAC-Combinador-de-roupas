@@ -24,7 +24,13 @@ const categorias = [
 function RoupaForm({ roupaInicial, onSubmit, onCancelar }) {
   const [formulario, setFormulario] = useState(() => ({
     ...formularioVazio,
-    ...roupaInicial,
+    nome: roupaInicial?.nome ?? '',
+    categoria: roupaInicial?.categoria ?? '',
+    tipo: roupaInicial?.tipo ?? '',
+    cor: roupaInicial?.cor ?? '',
+    estampa: roupaInicial?.estampa ?? '',
+    descricao: roupaInicial?.descricao ?? '',
+    imagemUrl: roupaInicial?.imagemUrl ?? '',
   }))
 
   const [erro, setErro] = useState('')
@@ -65,10 +71,6 @@ function RoupaForm({ roupaInicial, onSubmit, onCancelar }) {
     }
 
     onSubmit(roupa)
-
-    if (!roupaInicial) {
-      setFormulario(formularioVazio)
-    }
   }
 
   return (
