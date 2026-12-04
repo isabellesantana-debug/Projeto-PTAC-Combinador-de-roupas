@@ -600,6 +600,12 @@ textarea {
   font-size: 28px;
 }
 
+/* ESCONDER BOTÃO DO CABEÇALHO */
+
+.content-header .btn-primary {
+  display: none;
+}
+
 /* RESPONSIVIDADE */
 
 @media (max-width: 1000px) {
